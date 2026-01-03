@@ -52,7 +52,7 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 	const [loading, setLoading] = useState(true)
 	const [showForm, setShowForm] = useState(false)
 	const [editingId, setEditingId] = useState<number | null>(null)
-	const [formData, setFormData] = useState<CreateInstanceData>({ label: '', url: '', qbt_username: '', qbt_password: '' })
+	const [formData, setFormData] = useState<CreateInstanceData>({ label: '', url: '', qbt_username: '', qbt_password: '', use_auth: true })
 	const [error, setError] = useState('')
 	const [submitting, setSubmitting] = useState(false)
 	const [deleteConfirm, setDeleteConfirm] = useState<Instance | null>(null)
@@ -121,7 +121,7 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 			}
 			setShowForm(false)
 			setEditingId(null)
-			setFormData({ label: '', url: '', qbt_username: '', qbt_password: '' })
+			setFormData({ label: '', url: '', qbt_username: '', qbt_password: '', use_auth: true })
 			setTestResult(null)
 			await loadInstances()
 		} catch (err) {
@@ -161,6 +161,7 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 						url: formData.url,
 						username: formData.qbt_username,
 						password: formData.qbt_password,
+						use_auth: formData.use_auth,
 					}),
 				})
 			}
@@ -184,6 +185,7 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 			url: instance.url,
 			qbt_username: instance.qbt_username,
 			qbt_password: '',
+			use_auth: instance.use_auth,
 		})
 		setTestResult(null)
 		setShowForm(true)
@@ -376,7 +378,7 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 					<h1 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>Instances</h1>
 					{!showForm && (
 						<button
-							onClick={() => { setShowForm(true); setEditingId(null); setFormData({ label: '', url: '', qbt_username: '', qbt_password: '' }) }}
+							onClick={() => { setShowForm(true); setEditingId(null); setFormData({ label: '', url: '', qbt_username: '', qbt_password: '', use_auth: true }) }}
 							className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
 							style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
 						>
@@ -422,6 +424,23 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 										required
 									/>
 								</div>
+								<div className="col-span-2">
+									<label className="block text-xs font-medium mb-2 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Authentication</label>
+									<div className="flex flex-col gap-2 rounded-lg border px-4 py-3" style={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border)' }}>
+										<label className="flex items-center gap-3 text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+											<input
+												type="checkbox"
+												checked={formData.use_auth}
+												onChange={(e) => setFormData({ ...formData, use_auth: e.target.checked })}
+												className="w-4 h-4 accent-[var(--accent)]"
+											/>
+											Require qBittorrent login
+										</label>
+										<p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+											Disable this if your qBittorrent WebUI bypasses authentication for this server&apos;s IP (e.g. whitelisted LAN clients).
+										</p>
+									</div>
+								</div>
 								<div>
 									<label className="block text-xs font-medium mb-2 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>qBittorrent Username</label>
 									<input
@@ -431,7 +450,8 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 										className="w-full px-4 py-2.5 rounded-lg border text-sm"
 										style={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
 										placeholder="admin"
-										required
+										required={formData.use_auth}
+										disabled={!formData.use_auth}
 									/>
 								</div>
 								<div>
@@ -445,7 +465,8 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 										className="w-full px-4 py-2.5 rounded-lg border text-sm"
 										style={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
 										placeholder={editingId ? '••••••••  (unchanged)' : '••••••••'}
-										required={!editingId}
+										required={formData.use_auth && !editingId}
+										disabled={!formData.use_auth}
 									/>
 								</div>
 							</div>
@@ -476,7 +497,7 @@ export function InstanceManager({ username, onSelectInstance, onLogout }: Props)
 								<button
 									type="button"
 									onClick={testConnection}
-									disabled={testing || !formData.url || !formData.qbt_username || (!editingId && !formData.qbt_password)}
+									disabled={testing || !formData.url || (formData.use_auth && (!formData.qbt_username || (!editingId && !formData.qbt_password)))}
 									className="px-4 py-2 rounded-lg text-sm border disabled:opacity-50"
 									style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}
 								>

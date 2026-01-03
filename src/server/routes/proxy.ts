@@ -72,9 +72,11 @@ proxy.all('/:id/qbt/*', async (c) => {
 	const queryString = c.req.url.includes('?') ? c.req.url.slice(c.req.url.indexOf('?')) : ''
 	const targetUrl = `${instance.url}/api${path}${queryString}`
 
-	const makeRequest = async (cookie: string) => {
+	const makeRequest = async (cookie?: string) => {
 		const headers = new Headers()
-		headers.set('Cookie', cookie)
+		if (cookie) {
+			headers.set('Cookie', cookie)
+		}
 
 		const contentType = c.req.header('content-type') || ''
 		let body: string | FormData | ArrayBuffer | undefined
@@ -102,10 +104,14 @@ proxy.all('/:id/qbt/*', async (c) => {
 	}
 
 	try {
-		let cookie = await getQbtSession(instance)
+		const requiresAuth = Boolean(instance.use_auth)
+		let cookie: string | undefined
+		if (requiresAuth) {
+			cookie = await getQbtSession(instance)
+		}
 		let res = await makeRequest(cookie)
 
-		if (res.status === 401 || res.status === 403) {
+		if (requiresAuth && (res.status === 401 || res.status === 403)) {
 			clearQbtSession(instance.id)
 			cookie = await loginToQbt(instance)
 			res = await makeRequest(cookie)

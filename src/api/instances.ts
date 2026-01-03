@@ -3,6 +3,7 @@ export interface Instance {
 	label: string
 	url: string
 	qbt_username: string
+	use_auth: boolean
 	created_at: number
 }
 
@@ -11,6 +12,7 @@ export interface CreateInstanceData {
 	url: string
 	qbt_username: string
 	qbt_password: string
+	use_auth: boolean
 }
 
 export interface UpdateInstanceData {
@@ -18,6 +20,7 @@ export interface UpdateInstanceData {
 	url?: string
 	qbt_username?: string
 	qbt_password?: string
+	use_auth?: boolean
 }
 
 export async function getInstances(): Promise<Instance[]> {

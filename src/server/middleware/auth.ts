@@ -1,5 +1,4 @@
 import { createMiddleware } from 'hono/factory'
-import { getCookie } from 'hono/cookie'
 import { db, type User } from '../db'
 
 export interface AuthUser {
@@ -14,31 +13,15 @@ declare module 'hono' {
 }
 
 export const authMiddleware = createMiddleware(async (c, next) => {
-	const sessionId = getCookie(c, 'session')
-	if (!sessionId) {
-		return c.json({ error: 'Unauthorized' }, 401)
+	// Auto-authenticate as admin user (bypasses login for LAN access)
+	const adminUser = db.query<User, [string]>(
+		'SELECT id, username FROM users WHERE username = ?'
+	).get('admin')
+
+	if (!adminUser) {
+		return c.json({ error: 'No admin user found' }, 500)
 	}
 
-	const now = Math.floor(Date.now() / 1000)
-	const session = db.query<{ user_id: number; expires_at: number }, [string]>(
-		'SELECT user_id, expires_at FROM sessions WHERE id = ?'
-	).get(sessionId)
-
-	if (!session || session.expires_at < now) {
-		if (session) {
-			db.run('DELETE FROM sessions WHERE id = ?', [sessionId])
-		}
-		return c.json({ error: 'Unauthorized' }, 401)
-	}
-
-	const user = db.query<User, [number]>(
-		'SELECT id, username FROM users WHERE id = ?'
-	).get(session.user_id)
-
-	if (!user) {
-		return c.json({ error: 'Unauthorized' }, 401)
-	}
-
-	c.set('user', { id: user.id, username: user.username })
+	c.set('user', { id: adminUser.id, username: adminUser.username })
 	await next()
 })

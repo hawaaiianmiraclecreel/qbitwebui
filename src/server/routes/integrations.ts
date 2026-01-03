@@ -224,8 +224,8 @@ integrations.post('/:id/grab', async (c) => {
 		return c.json({ error: 'Instance ID is required' }, 400)
 	}
 
-	const instance = db.query<{ id: number; url: string; qbt_username: string; qbt_password_encrypted: string }, [number, number]>(
-		'SELECT id, url, qbt_username, qbt_password_encrypted FROM instances WHERE id = ? AND user_id = ?'
+	const instance = db.query<{ id: number; url: string; qbt_username: string; qbt_password_encrypted: string; use_auth: number }, [number, number]>(
+		'SELECT id, url, qbt_username, qbt_password_encrypted, use_auth FROM instances WHERE id = ? AND user_id = ?'
 	).get(body.instanceId, user.id)
 
 	if (!instance) {
@@ -233,9 +233,13 @@ integrations.post('/:id/grab', async (c) => {
 	}
 
 	try {
-		const loginResult = await loginToQbt(instance)
-		if (!loginResult.success) {
-			return c.json({ error: 'Failed to authenticate with qBittorrent' }, 400)
+		let cookie = ''
+		if (instance.use_auth) {
+			const loginResult = await loginToQbt(instance)
+			if (!loginResult.success) {
+				return c.json({ error: 'Failed to authenticate with qBittorrent' }, 400)
+			}
+			cookie = loginResult.cookie
 		}
 
 		const formData = new FormData()
@@ -258,7 +262,7 @@ integrations.post('/:id/grab', async (c) => {
 
 		const addRes = await fetch(`${instance.url}/api/v2/torrents/add`, {
 			method: 'POST',
-			headers: { Cookie: loginResult.cookie },
+			headers: cookie ? { Cookie: cookie } : undefined,
 			body: formData,
 		})
 
